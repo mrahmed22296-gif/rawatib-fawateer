@@ -21,7 +21,8 @@ ar:{
  addItem:'+ إضافة بند',printPdf:'طباعة / PDF',waShare:'مشاركة بالواتساب',newDoc:'مستند جديد (رقم تالي)',net2:'الصافي',inv:'فاتورة',quote:'عرض سعر',
  note1:'لحفظ PDF: اضغط الطباعة واختر "حفظ كـ PDF". خصم الغياب = الأساسي ÷ أيام الشهر × أيام الغياب. نسبة التأمينات تحطها أنت لكل موظف (الافتراضي ٠)، تأكد منها من الجهة الرسمية.',
  footer:'أداة مجانية لحساب الرواتب والفواتير. لا يتم إرسال بياناتك لأي خادم.',
- empNeeded:'أضف موظفاً واحداً على الأقل',errImg:'الصورة كبيرة، جرب شعاراً أصغر'
+ empNeeded:'أضف موظفاً واحداً على الأقل',errImg:'الصورة كبيرة، جرب شعاراً أصغر',
+ secTitle:'تشفير البيانات المحفوظة',secOn:'التشفير مفعّل: بيانات الموظفين والرواتب محفوظة مشفرة في هذا المتصفح.',secOff:'التشفير غير مفعّل: البيانات تبقى في متصفحك فقط ولا تغادر جهازك، لكنها محفوظة بدون تشفير. فعّل كلمة السر لحمايتها.',secPass:'كلمة السر',secPass2:'تأكيد كلمة السر',secOld:'كلمة السر الحالية',secNew:'كلمة السر الجديدة',secEnable:'تفعيل التشفير',secDisable:'إيقاف التشفير',secChange:'تغيير كلمة السر',secWrong:'كلمة السر غير صحيحة',secShort:'كلمة السر قصيرة (٤ أحرف على الأقل)',secMismatch:'كلمتا السر غير متطابقتين',secNote:'تنبيه: لا نستطيع استرجاع كلمة السر. إن نسيتها لا يمكن فتح البيانات المشفرة.',secBackupPass:'كلمة سر النسخة الاحتياطية',unlock:'البيانات مشفرة',unlockNote:'أدخل كلمة السر لفتح بيانات الرواتب المحفوظة في هذا المتصفح.',eraseData:'مسح البيانات المشفرة',confirmErase:'سيمسح كل البيانات المشفرة نهائياً من هذا المتصفح. متأكد؟',open:'فتح'
 },
 en:{
  appTitle:'Arabic Accounting Tools: Payroll & Invoices',appSub:'Payroll sheet, payslips, invoice and quotation PDF with amount in words. Free, no signup, data stays on your device.',
@@ -43,7 +44,8 @@ en:{
  addItem:'+ Add item',printPdf:'Print / PDF',waShare:'Share via WhatsApp',newDoc:'New document (next no.)',net2:'Net',inv:'Invoice',quote:'Quotation',
  note1:'To save a PDF: print and choose "Save as PDF". Absence deduction = basic ÷ days in month × absence days. Insurance % is set by you per employee (default 0), confirm it with the official authority.',
  footer:'Free payroll and invoicing tool. Your data is never sent to any server.',
- empNeeded:'Add at least one employee',errImg:'Image too large, try a smaller logo'
+ empNeeded:'Add at least one employee',errImg:'Image too large, try a smaller logo',
+ secTitle:'Stored data encryption',secOn:'Encryption on: employee and payroll data is stored encrypted in this browser.',secOff:'Encryption off: data never leaves your device, but it is stored unencrypted. Set a passphrase to protect it.',secPass:'Passphrase',secPass2:'Confirm passphrase',secOld:'Current passphrase',secNew:'New passphrase',secEnable:'Enable encryption',secDisable:'Disable encryption',secChange:'Change passphrase',secWrong:'Wrong passphrase',secShort:'Passphrase too short (4+ chars)',secMismatch:'Passphrases do not match',secNote:'Note: the passphrase cannot be recovered. If you forget it, the encrypted data cannot be opened.',secBackupPass:'Backup passphrase',unlock:'Data is encrypted',unlockNote:'Enter the passphrase to open the payroll data stored in this browser.',eraseData:'Erase encrypted data',confirmErase:'This permanently erases all encrypted data in this browser. Sure?',open:'Open'
 }};
 function lang(){return localStorage.getItem('rawatib_lang')||'ar'}
 function t(k){return (T[lang()]&&T[lang()][k])||T.ar[k]||k}
