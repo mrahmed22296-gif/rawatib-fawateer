@@ -37,10 +37,30 @@ function settingsRender(){const s=DB.settings;const el=$('sec-set');
  <button class="b3" onclick="$('restFile').click()">${t('restore')}</button><input id="restFile" type="file" accept=".json" style="display:none" onchange="restoreAll(this.files[0]);this.value=''">
  <button class="bd" onclick="wipeAll()">${t('clearAll')}</button>
  </div><p class="note">${lang()==='en'?'Backups include employees, runs, invoices, clients and settings. Keep the file safe: it contains sensitive payroll data.':'النسخة الاحتياطية تشمل الموظفين والمسيرات والفواتير والعملاء والإعدادات. احتفظ بالملف في مكان آمن لأنه يحتوي بيانات رواتب حساسة.'}</p></div>
+ <div class="card"><h2>${t('secTitle')}</h2>
+ <p class="note">${ENC.key?'🔒 '+t('secOn'):'⚠️ '+t('secOff')}</p>
+ ${ENC.key?`<div class="grid">
+ <div><label>${t('secOld')}</label><input id="sec_old" type="password" autocomplete="off"></div>
+ <div><label>${t('secNew')}</label><input id="sec_new" type="password" autocomplete="off"></div>
+ </div><div class="row"><button class="b1" onclick="secDoChange()">${t('secChange')}</button><button class="bd" onclick="secDoDisable()">${t('secDisable')}</button></div>`
+ :`<div class="grid">
+ <div><label>${t('secPass')}</label><input id="sec_p1" type="password" autocomplete="off"></div>
+ <div><label>${t('secPass2')}</label><input id="sec_p2" type="password" autocomplete="off"></div>
+ </div><div class="row"><button class="b1" onclick="secDoEnable()">${t('secEnable')}</button></div>`}
+ <p class="note">${t('secNote')}</p></div>
  <div class="card"><h2>${t('audit')}</h2>${DB.audit.length?'<div class="tw"><table><tbody>'+DB.audit.slice(0,60).map(a=>`<tr><td style="white-space:nowrap"><small>${a.ts.slice(0,19).replace('T',' ')}</small></td><td>${esc(a.act)}</td><td class="n">${esc(a.detail)}</td></tr>`).join('')+'</tbody></table></div>':'<p class="note">'+t('noOps')+'</p>'}</div>`;
  $('st_logo').onchange=e=>readImg(e.target.files[0],u=>{DB.settings.logo=u;dbSave();settingsRender()})}
 function settingsSave(){const s=DB.settings;['co','coEn','phone','email','address','dm'].forEach(k=>{const el=$('st_'+k);if(el)s[k]=el.value.trim()});
  dbSave();audit('حفظ إعدادات','');dashRender();toast(t('saved'))}
+async function secDoEnable(){const a=$('sec_p1').value,b=$('sec_p2').value;
+ if(!a||a.length<4){toast(t('secShort'),false);return}
+ if(a!==b){toast(t('secMismatch'),false);return}
+ await secEnable(a);settingsRender();toast(t('saved'))}
+async function secDoChange(){const o=$('sec_old').value,n=$('sec_new').value;
+ if(!n||n.length<4){toast(t('secShort'),false);return}
+ if(await secChange(o,n)){settingsRender();toast(t('saved'))}else toast(t('secWrong'),false)}
+async function secDoDisable(){const o=$('sec_old').value;
+ if(await secDisable(o)){settingsRender();toast(t('saved'))}else toast(t('secWrong'),false)}
 function wipeAll(){if(!confirm(t('confirmClear')))return;
  DB.employees=[];DB.runs=[];DB.audit=[];DB.settings={co:'',coEn:'',logo:'',dm:30,phone:'',email:'',address:''};
  dbSave();audit('مسح كل البيانات','');renderAll();toast(t('saved'))}
