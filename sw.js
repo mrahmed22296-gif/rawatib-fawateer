@@ -1,5 +1,5 @@
-const V='rawatib-v3';
-const CORE=['./','./index.html','./manifest.webmanifest','./preview/css/styles.css','./preview/js/util.js','./preview/js/i18n.js','./preview/js/store.js','./preview/js/employees.js','./preview/js/payroll.js','./preview/js/reports.js','./preview/js/invoices.js','./preview/js/dashboard.js','./preview/js/app.js'];
+const V='rawatib-v1';
+const CORE=['./','./index.html','./manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
