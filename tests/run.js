@@ -22,8 +22,25 @@ test('04 Encryption round trip + wrong passphrase rejected',async()=>{run(`DB.em
  const raw=store['rawatib_db_v1'];if(raw.includes('سري')||raw.includes('123456789012'))return false;
  const blob=JSON.parse(raw);const good=await run(`encVerify('pass-1234')`);const bad=await run(`encVerify('wrong')`);return blob.enc===1&&good===true&&bad===false});
 test('05 Locked on reload, unlock restores data',async()=>{run(`ENC.key=null;DB.employees=[];DB.runs=[]`);const st=run(`dbLoad()`);if(st!=='locked')return false;await run(`encUnlock('pass-1234')`);return run(`DB.employees.length`)===1&&run(`DB.employees[0].nameAr`)==='سري'});
-test('06 Legacy rawatib_v2 migration',()=>{ls.clear();run(`ENC.key=null;ENC.salt=null;DB.employees=[];DB.runs=[];DB.invoices=[]`);
- ls.setItem('rawatib_v2',JSON.stringify({co:'شركة',mo:'2026-11',dm:30,rows:[{name:'م1',job:'',basic:'300',allow:'10',iban:'KW1'}]}));run(`dbLoad()`);return run(`DB.employees.length`)===1&&run(`DB.runs.length`)===1&&run(`DB.runs[0].month`)==='2026-11'});
+test('06 Legacy v1 migration only with a key; plaintext keys removed after verified encrypted write; encrypted recovery copy kept',async()=>{ls.clear();run(`ENC.key=null;ENC.salt=null;DB.employees=[];DB.runs=[];DB.invoices=[];DB.invDraft=null;DB.clients=[]`);
+ const legacy=JSON.stringify({co:'شركة',mo:'2026-11',dm:30,rows:[{name:'م1',job:'',basic:'300',allow:'10',iban:'KW81CBKU0000000000001234560101'}]});
+ ls.setItem('rawatib_v2',legacy);ls.setItem('rawatib_inv_v2',JSON.stringify({client:'عميل-خاص'}));ls.setItem('rawatib_clients',JSON.stringify([{n:'عميل-خاص',p:'1'}]));
+ run(`dbLoad()`);if(run(`DB.employees.length`)!==0)return false; /* no key: no migration */
+ await run(`secEnable('mig-pass-1')`);await run(`saveQ`);
+ const keys=Object.keys(store);const all=keys.map(k=>store[k]).join('|');
+ if(keys.includes('rawatib_v2')||keys.includes('rawatib_inv_v2')||keys.includes('rawatib_clients'))return false;
+ if(all.includes('KW81CBKU')||all.includes('عميل-خاص')||all.includes('"basic"'))return false;
+ const keep=JSON.parse(store['rawatib_legacy_enc']);const key=await run(`encKey`)('mig-pass-1',run(`unb64`)(keep.salt));const rec=await run(`encDecryptBlob`)(keep,key);
+ return run(`DB.employees.length`)===1&&run(`DB.runs.length`)===1&&rec.legacy_rawatib_v2===legacy&&run(`DB.clients[0].n`)==='عميل-خاص'});
+test('13 Skip branch persists nothing: employees, payroll, invoices, clients stay out of localStorage',async()=>{ls.clear();run(`ENC.key=null;ENC.salt=null;DB.employees=[];DB.runs=[];DB.invoices=[];DB.invDraft=null;DB.clients=[]`);
+ run(`DB.employees.push(Object.assign(newEmp(),{nameAr:'سري-جدا',civilId:'123456789012',iban:'KW81CBKU0000000000001234560101',basic:'777'}));DB.runs.push({id:'r',month:'2026-12',dm:30,rows:[{name:'سري-جدا',basic:'777'}]});I.client='عميل-خاص2';C=[{n:'عميل-خاص2',p:'5'}]`);
+ run(`dbSave()`);await run(`saveQ`);run(`isave();csave()`);await run(`saveQ`);
+ return Object.keys(store).filter(k=>!k.startsWith('rawatib_theme')).length===0});
+test('14 With a key, invoice draft and clients are inside the ciphertext only',async()=>{ls.clear();run(`DB.employees=[];DB.runs=[];I.client='عميل-خاص3';C=[{n:'عميل-خاص3',p:'5'}]`);await run(`secEnable('p14-pass')`);run(`isave();csave()`);await run(`saveQ`);
+ const all=Object.keys(store).map(k=>store[k]).join('|');return !all.includes('عميل-خاص3')&&JSON.parse(store['rawatib_db_v1']).enc===1&&!('rawatib_inv_v2' in store)&&!('rawatib_clients' in store)});
+test('15 A failed verification keeps old plaintext untouched and drops the key',async()=>{ls.clear();run(`ENC.key=null;ENC.salt=null;DB.employees=[];DB.runs=[]`);ls.setItem('rawatib_v2',JSON.stringify({rows:[{name:'x',basic:'1'}],mo:'2026-01'}));
+ const orig=ctx.crypto.subtle.decrypt;let failed=false;ctx.crypto.subtle.decrypt=async()=>{throw new Error('boom')};try{await run(`secEnable('p15')`)}catch(e){failed=true}ctx.crypto.subtle.decrypt=orig;
+ return failed&&run(`ENC.key`)===null&&'rawatib_v2' in store});
 test('07 Encrypted backup contains invoices and restores',async()=>{ls.clear();run(`ENC.key=null;DB.employees=[];DB.runs=[];DB.invoices=[{id:'i1',type:'فاتورة',no:'1',kind:'inv',client:'عميل سري',date:'2026-12-01',status:'issued',items:[],totals:{total:5,tax:0}}]`);await run(`secEnable('bk-pass')`);await run(`saveQ`);
  const b=await run(`encStoreObj({v:1,DB,inv:invGet(),clients:clientsGet()})`);if(JSON.stringify(b).includes('عميل سري'))return false;
  const key=await run(`encKey`)('bk-pass',run(`unb64`)(b.salt));const back=await run(`encDecryptBlob`)(b,key);return back.DB.invoices[0].client==='عميل سري'});
