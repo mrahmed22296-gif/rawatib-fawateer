@@ -80,7 +80,7 @@ async function firstUseSetup(){
     if(a!==b){o.querySelector('#pmerr').textContent=t('secMismatch');return}
     o.remove();res(a)}});
   if(r==='skip'){sessionStorage.setItem('rawatib_enc_skip','1');return}
-  await secEnable(r);await saveQ;return}}
+  try{await secEnable(r);await saveQ;return}catch(e){toast(t('errImg'),false)}}}
 async function boot(){setLang(lang());document.documentElement.dataset.theme=localStorage.getItem('rawatib_theme')||'';
  if(dbLoad()==='locked'){
   for(;;){
