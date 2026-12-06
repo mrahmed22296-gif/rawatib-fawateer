@@ -1,11 +1,11 @@
 'use strict';
 /* App shell: tabs, sections, boot */
-const TABS=[['dash','dash'],['emps','emps'],['pay','payroll'],['rep','reports'],['inv','invs'],['set','settingsTab']];
+const TABS=[['dash','dash'],['emps','emps'],['pay','payroll'],['rep','reports'],['bank','bankTab'],['wps','wpsTab'],['inv','invs'],['set','settingsTab']];
 let curTab='dash';
 function tab(id){curTab=id;
  TABS.forEach(([tid])=>{const s=$('sec-'+tid);if(s)s.style.display=tid===id?'':'none'});
  document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));
- if(id==='dash')dashRender();if(id==='emps')empRender();if(id==='pay'){runHistRender()}if(id==='rep'){repInit()}if(id==='set')settingsRender()}
+ if(id==='dash')dashRender();if(id==='emps')empRender();if(id==='pay'){runHistRender()}if(id==='rep'){repInit()}if(id==='bank')bankInit();if(id==='wps')wpsRender();if(id==='set')settingsRender()}
 function repInit(){const m=$('repMonth');if(m&&!m.value)m.value=curRun?curRun.month:(DB.runs.length?DB.runs.slice().sort((a,b)=>b.month.localeCompare(a.month))[0].month:thisMonth());
  repRenderTypes();repShow()}
 function renderAll(){applyShell();tab(curTab);if(curTab==='pay'&&curRun)runRender()}
