@@ -19,11 +19,35 @@ async function encUnlock(pass){const blob=encReadRaw();if(!blob||!blob.enc)throw
  const key=await encKey(pass,unb64(blob.salt));
  const d=await encDecryptBlob(blob,key);
  ENC.key=key;ENC.salt=unb64(blob.salt);
- Object.assign(DB.settings,d.settings||{});DB.employees=d.employees||[];DB.runs=d.runs||[];DB.invoices=d.invoices||[];DB.audit=d.audit||[];Object.assign(DB.counters,d.counters||{});
- migrateLegacy()}
+ Object.assign(DB.settings,d.settings||{});DB.employees=d.employees||[];DB.runs=d.runs||[];DB.invoices=d.invoices||[];DB.invDraft=d.invDraft||null;DB.clients=d.clients||[];DB.audit=d.audit||[];Object.assign(DB.counters,d.counters||{});
+ if(plainLeft())await sealAndPurge()}
 /* Verify a passphrase against the stored blob without changing state */
 async function encVerify(pass){const blob=encReadRaw();if(!blob||!blob.enc)return false;
  try{const key=await encKey(pass,unb64(blob.salt));await encDecryptBlob(blob,key);return true}catch(e){return false}}
-async function secEnable(pass){await encSetPass(pass);dbSave();audit('تفعيل التشفير','')}
+/* Pull old plaintext (v1 key, invoice draft, clients) into memory, write ciphertext, read it back and decrypt to prove it,
+   keep an encrypted copy of the old legacy payload, and only then delete every old plaintext key.
+   On any failure old data is left untouched and the in-memory migration is rolled back. */
+const PLAIN_KEYS=['rawatib_v2','rawatib_inv_v2','rawatib_clients'];
+function plainLeft(){return PLAIN_KEYS.some(k=>localStorage.getItem(k)!==null)}
+async function sealAndPurge(){
+ const n0=[DB.employees.length,DB.runs.length],hadFlag=localStorage.getItem('rawatib_migrated');
+ const prev=[DB.invDraft,DB.clients];
+ try{
+  const legacy=legacyRaw();
+  try{const d=JSON.parse(localStorage.getItem('rawatib_inv_v2'));if(d&&!DB.invDraft)DB.invDraft=d}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem('rawatib_clients'));if(c&&c.length&&!(DB.clients&&DB.clients.length))DB.clients=c}catch(e){}
+  migrateLegacy();
+  await saveQ;
+  const b=await encStoreObj(DB);localStorage.setItem(DB_KEY,JSON.stringify(b));
+  const back=await encDecryptBlob(JSON.parse(localStorage.getItem(DB_KEY)),ENC.key);
+  if(back.employees.length!==DB.employees.length||back.runs.length!==DB.runs.length||back.invoices.length!==DB.invoices.length)throw new Error('verify');
+  if(legacy&&!localStorage.getItem('rawatib_legacy_enc')){const keep=await encStoreObj({legacy_rawatib_v2:legacy,at:new Date().toISOString()});localStorage.setItem('rawatib_legacy_enc',JSON.stringify(keep))}
+  PLAIN_KEYS.forEach(k=>localStorage.removeItem(k));DB._plainLeft=false;
+ }catch(e){DB.employees.length=n0[0];DB.runs.length=n0[1];DB.invDraft=prev[0];DB.clients=prev[1];if(hadFlag===null)localStorage.removeItem('rawatib_migrated');throw e}}
+async function secEnable(pass){
+ await encSetPass(pass);
+ try{await sealAndPurge()}catch(e){ENC.key=null;ENC.salt=null;throw e}
+ audit('تفعيل التشفير','')}
 async function secChange(oldP,newP){if(!(await encVerify(oldP)))return false;await encSetPass(newP);dbSave();audit('تغيير كلمة سر التشفير','');return true}
-async function secDisable(pass){if(!(await encVerify(pass)))return false;ENC.key=null;ENC.salt=null;dbSave();audit('إيقاف التشفير','');return true}
+/* Disabling encryption would mean writing plaintext again, so it is not offered. */
+async function secDisable(){return false}
