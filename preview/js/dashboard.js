@@ -62,5 +62,5 @@ async function secDoChange(){const o=$('sec_old').value,n=$('sec_new').value;
 async function secDoDisable(){const o=$('sec_old').value;
  if(await secDisable(o)){settingsRender();toast(t('saved'))}else toast(t('secWrong'),false)}
 function wipeAll(){if(!confirm(t('confirmClear')))return;
- DB.employees=[];DB.runs=[];DB.audit=[];DB.settings={co:'',coEn:'',logo:'',dm:30,phone:'',email:'',address:''};
+ DB.employees=[];DB.runs=[];DB.invoices=[];DB.audit=[];DB.settings={co:'',coEn:'',logo:'',dm:30,phone:'',email:'',address:''};
  dbSave();audit('مسح كل البيانات','');renderAll();toast(t('saved'))}
