@@ -60,7 +60,31 @@ function sheetPrintRun(){if(!curRun){toast(t('noData'),false);return}
  doPrint();audit('طباعة كشف',curRun.month)}
 function toggleLang(){setLang(lang()==='ar'?'en':'ar');applyShell();tab(curTab);if(curRun&&curTab==='pay')runRender()}
 function toggleTheme(){const d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'':'dark';localStorage.setItem('rawatib_theme',d?'':'dark');applyShell()}
-function boot(){setLang(lang());document.documentElement.dataset.theme=localStorage.getItem('rawatib_theme')||'';
- dbLoad();iload();applyShell();tab('dash');
+function passModal(title,allowErase){return new Promise(res=>{const o=document.createElement('div');o.className='pmodal';
+ o.innerHTML=`<div class="pbox"><h3>${title}</h3><input type="password" id="pm1" autocomplete="off"><p class="note" id="pmerr"></p><div class="row"><button class="b1" id="pmok">${t('open')}</button>${allowErase?`<button class="bd" id="pmerase">${t('eraseData')}</button>`:''}</div></div>`;
+ document.body.appendChild(o);const inp=o.querySelector('#pm1');inp.focus();
+ const done=v=>{o.remove();res(v)};
+ o.querySelector('#pmok').onclick=()=>done(inp.value);
+ if(allowErase)o.querySelector('#pmerase').onclick=()=>{if(confirm(t('confirmErase')))done('__erase__')};
+ inp.onkeydown=e=>{if(e.key==='Enter')done(inp.value)}})}
+function passErr(msg){const e=document.getElementById('pmerr');if(e)e.textContent=msg}
+async function boot(){setLang(lang());document.documentElement.dataset.theme=localStorage.getItem('rawatib_theme')||'';
+ if(dbLoad()==='locked'){
+  for(;;){
+   const p=await new Promise(res=>{const o=document.createElement('div');o.className='pmodal';
+    o.innerHTML=`<div class="pbox"><h3>${t('unlock')}</h3><p class="note">${t('unlockNote')}</p><input type="password" id="pm1" autocomplete="off"><p class="note" id="pmerr"></p><div class="row"><button class="b1" id="pmok">${t('open')}</button><button class="bd" id="pmerase">${t('eraseData')}</button></div></div>`;
+    document.body.appendChild(o);const inp=o.querySelector('#pm1');inp.focus();
+    o.querySelector('#pmok').onclick=()=>{const v=inp.value;o.remove();res(v)};
+    o.querySelector('#pmerase').onclick=()=>{if(confirm(t('confirmErase'))){o.remove();res('__erase__')}};
+    inp.onkeydown=e=>{if(e.key==='Enter'){const v=inp.value;o.remove();res(v)}}});
+   if(p==='__erase__'){localStorage.removeItem(DB_KEY);dbLoad();break}
+   if(!p)continue;
+   try{await encUnlock(p);break}catch(e){
+    await new Promise(res=>{const o=document.createElement('div');o.className='pmodal';
+     o.innerHTML=`<div class="pbox"><h3>${t('secWrong')}</h3><div class="row"><button class="b1" id="pmok2">${t('open')}</button></div></div>`;
+     document.body.appendChild(o);o.querySelector('#pmok2').onclick=()=>{o.remove();res()}})}
+  }
+ }
+ iload();applyShell();tab('dash');
  if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 boot();
