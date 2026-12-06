@@ -1,4 +1,4 @@
-const V='rawatib-v9';
+const V='rawatib-v11';
 const CORE=['./','./index.html','./manifest.webmanifest','./css/styles.css','./js/util.js','./js/i18n.js','./js/crypto.js','./js/store.js','./js/employees.js','./js/payroll.js','./js/reports.js','./js/invoices.js','./js/invreg.js','./js/kibtpl.js','./js/banks.js','./js/dashboard.js','./js/app.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
