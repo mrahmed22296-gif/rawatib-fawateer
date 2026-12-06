@@ -42,7 +42,7 @@ function settingsRender(){const s=DB.settings;const el=$('sec-set');
  ${ENC.key?`<div class="grid">
  <div><label>${t('secOld')}</label><input id="sec_old" type="password" autocomplete="off"></div>
  <div><label>${t('secNew')}</label><input id="sec_new" type="password" autocomplete="off"></div>
- </div><div class="row"><button class="b1" onclick="secDoChange()">${t('secChange')}</button><button class="bd" onclick="secDoDisable()">${t('secDisable')}</button></div>`
+ </div><div class="row"><button class="b1" onclick="secDoChange()">${t('secChange')}</button></div>`
  :`<div class="grid">
  <div><label>${t('secPass')}</label><input id="sec_p1" type="password" autocomplete="off"></div>
  <div><label>${t('secPass2')}</label><input id="sec_p2" type="password" autocomplete="off"></div>
