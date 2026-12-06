@@ -19,7 +19,7 @@ async function encUnlock(pass){const blob=encReadRaw();if(!blob||!blob.enc)throw
  const key=await encKey(pass,unb64(blob.salt));
  const d=await encDecryptBlob(blob,key);
  ENC.key=key;ENC.salt=unb64(blob.salt);
- Object.assign(DB.settings,d.settings||{});DB.employees=d.employees||[];DB.runs=d.runs||[];DB.audit=d.audit||[];Object.assign(DB.counters,d.counters||{});
+ Object.assign(DB.settings,d.settings||{});DB.employees=d.employees||[];DB.runs=d.runs||[];DB.invoices=d.invoices||[];DB.audit=d.audit||[];Object.assign(DB.counters,d.counters||{});
  migrateLegacy()}
 /* Verify a passphrase against the stored blob without changing state */
 async function encVerify(pass){const blob=encReadRaw();if(!blob||!blob.enc)return false;
