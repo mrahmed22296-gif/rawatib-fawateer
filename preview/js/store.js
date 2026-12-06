@@ -2,7 +2,10 @@
 /* Data store: localStorage, migration from v1 keys, audit log, backup/restore */
 const DB_KEY='rawatib_db_v1';
 const DB={settings:{co:'',coEn:'',logo:'',dm:30,phone:'',email:'',address:''},employees:[],runs:[],audit:[],counters:{inv:1001}};
-function dbSave(){try{localStorage.setItem(DB_KEY,JSON.stringify(DB))}catch(e){toast(t('errImg'),false)}}
+let saveQ=Promise.resolve();
+function dbSave(){saveQ=saveQ.then(async()=>{try{
+ if(typeof ENC!=='undefined'&&ENC.key){const b=await encStoreObj(DB);localStorage.setItem(DB_KEY,JSON.stringify(b))}
+ else localStorage.setItem(DB_KEY,JSON.stringify(DB))}catch(e){toast(t('errImg'),false)}});return saveQ}
 function audit(act,detail){DB.audit.unshift({ts:new Date().toISOString(),act,detail:detail||''});if(DB.audit.length>300)DB.audit.length=300;dbSave()}
 const EMP_FIELDS=['empNo','nameAr','nameEn','civilId','jobTitle','dept','hireDate','basic','housing','transport','otherAllow','iban','bank','phone','status'];
 function newEmp(){return{id:uid(),empNo:'',nameAr:'',nameEn:'',civilId:'',jobTitle:'',dept:'',hireDate:'',basic:'',housing:'',transport:'',otherAllow:'',iban:'',bank:'',phone:'',status:'active'}}
@@ -31,12 +34,22 @@ function migrateLegacy(){
  }
  localStorage.setItem('rawatib_migrated','1');
  dbSave()}
-function dbLoad(){try{const d=JSON.parse(localStorage.getItem(DB_KEY));if(d){Object.assign(DB.settings,d.settings||{});DB.employees=d.employees||[];DB.runs=d.runs||[];DB.audit=d.audit||[];Object.assign(DB.counters,d.counters||{})}}catch(e){}
- migrateLegacy()}
-/* Backup & restore. Accepts new format {v,DB,inv,clients} and legacy {S,I,C} */
-function backupAll(){dl('rawatib-backup-'+today()+'.json',JSON.stringify({v:1,DB,inv:invGet(),clients:clientsGet(),ts:new Date().toISOString()},null,1),'application/json');audit('نسخة احتياطية','')}
-function restoreAll(file){const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);
- if(d&&d.DB){Object.assign(DB.settings,d.DB.settings||{});DB.employees=d.DB.employees||[];DB.runs=d.DB.runs||[];DB.audit=d.DB.audit||[];Object.assign(DB.counters,d.DB.counters||{});if(d.inv)invSet(d.inv);if(d.clients)clientsSet(d.clients)}
+function dbLoad(){let d=null;try{d=JSON.parse(localStorage.getItem(DB_KEY))}catch(e){}
+ if(d&&d.enc)return 'locked';
+ if(d){Object.assign(DB.settings,d.settings||{});DB.employees=d.employees||[];DB.runs=d.runs||[];DB.audit=d.audit||[];Object.assign(DB.counters,d.counters||{})}
+ migrateLegacy();return 'ok'}
+/* Backup & restore. Accepts {v,DB,inv,clients}, encrypted {v,enc,...}, and legacy {S,I,C}.
+   When encryption is on, the whole backup file is encrypted with the same passphrase. */
+async function backupAll(){const payload={v:1,DB,inv:invGet(),clients:clientsGet(),ts:new Date().toISOString()};
+ if(typeof ENC!=='undefined'&&ENC.key){const b=await encStoreObj(payload);b.v=1;dl('rawatib-backup-'+today()+'.json',JSON.stringify(b),'application/json')}
+ else dl('rawatib-backup-'+today()+'.json',JSON.stringify(payload,null,1),'application/json');
+ audit('نسخة احتياطية','')}
+function applyDb(d){Object.assign(DB.settings,d.settings||{});DB.employees=d.employees||[];DB.runs=d.runs||[];DB.audit=d.audit||[];Object.assign(DB.counters,d.counters||{})}
+function restoreAll(file){const fr=new FileReader();fr.onload=async()=>{try{let d=JSON.parse(fr.result);
+ if(d&&d.enc){const pass=await passModal(t('secBackupPass'),false);if(!pass)return;
+  const key=await encKey(pass,unb64(d.salt));let plain;try{plain=await encDecryptBlob(d,key)}catch(e){toast(t('secWrong'),false);return}
+  ENC.key=key;ENC.salt=unb64(d.salt);applyDb(plain.DB||{});if(plain.inv)invSet(plain.inv);if(plain.clients)clientsSet(plain.clients)}
+ else if(d&&d.DB){applyDb(d.DB);if(d.inv)invSet(d.inv);if(d.clients)clientsSet(d.clients)}
  else if(d&&(d.S||d.I)){localStorage.removeItem('rawatib_migrated');if(d.S)localStorage.setItem('rawatib_v2',JSON.stringify(d.S));if(d.I)invSet(d.I);if(d.C)clientsSet(d.C);migrateLegacy()}
  else throw 0;
  dbSave();audit('استرجاع نسخة','');renderAll();toast(t('restored'))}catch(e){toast(t('badFile'),false)}};fr.readAsText(file)}
