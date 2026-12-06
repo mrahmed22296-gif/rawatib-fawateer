@@ -13,6 +13,7 @@ function applyShell(){document.title=t('appTitle');
  $('hdrTitle').textContent=t('appTitle');$('hdrSub').textContent=t('appSub');
  $('navTabs').innerHTML=TABS.map(([id,k])=>`<button class="tabbtn ${id===curTab?'on':''}" data-tab="${id}" onclick="tab('${id}')">${t(k)}</button>`).join('');
  $('btnLang').textContent=t('lang');
+ const eb=$('encBanner');if(eb){eb.style.display=ENC.key?'none':'block';eb.innerHTML='⚠️ '+t('secBanner')+' <a href="#" onclick="tab(\'set\');return false">'+t('secEnable')+'</a>'}
  $('btnTheme').textContent=document.documentElement.dataset.theme==='dark'?t('light'):t('dark');
  $('footNote').textContent=t('footer');
  /* employees section static chrome */
@@ -68,6 +69,18 @@ function passModal(title,allowErase){return new Promise(res=>{const o=document.c
  if(allowErase)o.querySelector('#pmerase').onclick=()=>{if(confirm(t('confirmErase')))done('__erase__')};
  inp.onkeydown=e=>{if(e.key==='Enter')done(inp.value)}})}
 function passErr(msg){const e=document.getElementById('pmerr');if(e)e.textContent=msg}
+async function firstUseSetup(){
+ for(;;){
+  const r=await new Promise(res=>{const o=document.createElement('div');o.className='pmodal';
+   o.innerHTML=`<div class="pbox"><h3>${t('secSetupTitle')}</h3><p class="note">${t('secSetupNote')}</p><input type="password" id="pm1" placeholder="${t('secPass')}" autocomplete="off"><input type="password" id="pm2" placeholder="${t('secPass2')}" autocomplete="off" style="margin-top:8px"><p class="note" id="pmerr" style="color:#c0392b"></p><div class="row"><button class="b1" id="pmok">${t('secEnable')}</button><button class="bd" id="pmskip">${t('secSkip')}</button></div></div>`;
+   document.body.appendChild(o);o.querySelector('#pm1').focus();
+   o.querySelector('#pmskip').onclick=()=>{o.remove();res('skip')};
+   o.querySelector('#pmok').onclick=()=>{const a=o.querySelector('#pm1').value,b=o.querySelector('#pm2').value;
+    if(!a||a.length<4){o.querySelector('#pmerr').textContent=t('secShort');return}
+    if(a!==b){o.querySelector('#pmerr').textContent=t('secMismatch');return}
+    o.remove();res(a)}});
+  if(r==='skip'){sessionStorage.setItem('rawatib_enc_skip','1');return}
+  await secEnable(r);await saveQ;return}}
 async function boot(){setLang(lang());document.documentElement.dataset.theme=localStorage.getItem('rawatib_theme')||'';
  if(dbLoad()==='locked'){
   for(;;){
@@ -85,6 +98,7 @@ async function boot(){setLang(lang());document.documentElement.dataset.theme=loc
      document.body.appendChild(o);o.querySelector('#pmok2').onclick=()=>{o.remove();res()}})}
   }
  }
+ if(!ENC.key&&!sessionStorage.getItem('rawatib_enc_skip'))await firstUseSetup();
  iload();applyShell();tab('dash');
  if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 boot();
