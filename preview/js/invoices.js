@@ -1,7 +1,7 @@
 'use strict';
 /* Invoices & quotations (ported from v1, same storage keys, same features) */
 const IK='rawatib_inv_v2';
-let I={type:'فاتورة',no:'1001',date:'',val:'',seller:'',phone:'',client:'',cphone:'',disc:'',tax:'',note:'',paid:'',logo:'',items:[{d:'',q:'1',p:''}]};
+let I={type:'فاتورة',no:'1001',date:'',val:'',seller:'',phone:'',client:'',cphone:'',disc:'',tax:'',note:'',paid:'',ref:'',paidAmt:'',logo:'',items:[{d:'',q:'1',p:''}]};
 let C=[];
 function invGet(){return I}
 function invSet(v){I=Object.assign(I,v)}
@@ -22,6 +22,7 @@ function invRender(){$('sec-inv').innerHTML=`
  <div><label>${t('invPhone')}</label><input id="iphone" inputmode="tel"></div>
  <div><label>${t('invClient')}</label><input id="iclient" list="clients"><datalist id="clients"></datalist></div>
  <div><label>${t('invCPhone')}</label><input id="icphone" inputmode="tel"></div>
+ <div><label>${lang()==='en'?'Reference doc no. (for credit/debit notes)':'رقم المستند المرجعي (للإشعارات)'}</label><input id="iref"></div>
  <div><label>${t('invLogo')}</label><input id="ilogo" type="file" accept="image/*"></div>
  </div></div>
  <div class="card"><h2>${t('invItems')}</h2>
@@ -30,17 +31,18 @@ function invRender(){$('sec-inv').innerHTML=`
  <div><label>${t('invDisc')}</label><input id="idisc" type="number" step="0.001" min="0" inputmode="decimal"></div>
  <div><label>${t('invTax')}</label><input id="itax" type="number" step="0.01" min="0" inputmode="decimal"></div>
  <div><label>${t('invNote')}</label><input id="inote"></div>
+ <div><label>${lang()==='en'?'Amount paid (partial)':'المبلغ المدفوع (للدفع الجزئي)'}</label><input id="ipaidamt" type="number" step="0.001" min="0" inputmode="decimal"></div>
  <div><label>${t('invPaid')}</label><select id="ipaid"><option value="">${t('unpaid')}</option><option value="1">${t('paid')}</option><option value="2">${t('partial')}</option></select></div>
  </div>
  <h3 style="color:var(--dark)">${t('net2')}: <span id="itot">0.000</span> د.ك</h3>
- <div class="row"><button class="b3" onclick="addI()">${t('addItem')}</button><button class="b1" onclick="printInv()">${t('printPdf')}</button><button class="b2" onclick="waInv()">${t('waShare')}</button><button class="b3" onclick="newInv()">${t('newDoc')}</button></div>
+ <div class="row"><button class="b3" onclick="addI()">${t('addItem')}</button><button class="b1" onclick="printInv()">${t('printPdf')}</button><button class="b2" onclick="waInv()">${t('waShare')}</button><button class="b3" onclick="newInv()">${t('newDoc')}</button><button class="b1" onclick="regSave()">${lang()==='en'?'Save to register':'حفظ في السجل'}</button></div>
  <p class="note">${t('note1')}</p></div>`;
- const IF={itype:'type',ino:'no',idate:'date',ival:'val',iseller:'seller',iphone:'phone',iclient:'client',icphone:'cphone',idisc:'disc',itax:'tax',inote:'note',ipaid:'paid'};
+ const IF={itype:'type',ino:'no',idate:'date',ival:'val',iseller:'seller',iphone:'phone',iclient:'client',icphone:'cphone',idisc:'disc',itax:'tax',inote:'note',ipaid:'paid',iref:'ref',ipaidamt:'paidAmt'};
  Object.keys(IF).forEach(id=>{const el=$(id);el.value=I[IF[id]];
   el.oninput=e=>{I[IF[id]]=e.target.value;if(id==='iclient'){const c=C.find(c=>c.n===I.client);if(c){I.cphone=c.p;$('icphone').value=c.p}}isave();itotals()};el.onchange=el.oninput});
  $('clients').innerHTML=C.map(c=>`<option value="${esc(c.n)}">`).join('');
  $('ilogo').onchange=e=>readImg(e.target.files[0],u=>{I.logo=u;isave()});
- irenderItems()}
+ irenderItems();$('sec-inv').insertAdjacentHTML('beforeend','<div id="regBox"></div>');regRender()}
 function irenderItems(){$('itb').innerHTML=I.items.map((r,i)=>`<tr><td>${i+1}</td><td><input style="min-width:200px" value="${esc(r.d)}" oninput="ied(${i},'d',this.value)"></td><td><input type="number" step="any" min="0" value="${esc(r.q)}" oninput="ied(${i},'q',this.value)"></td><td><input type="number" step="0.001" min="0" value="${esc(r.p)}" oninput="ied(${i},'p',this.value)"></td><td class="n" id="il${i}"></td><td><button class="bd" onclick="idel(${i})">${t('del')}</button></td></tr>`).join('');itotals()}
 function sub(){return I.items.reduce((a,r)=>a+(+r.q||0)*(+r.p||0),0)}
 function money(){const s=sub(),d=+I.disc||0,tx=r3((s-d)*(+I.tax||0)/100);return{s,d,tx,tot:s-d+tx}}
@@ -49,7 +51,7 @@ function ied(i,k,v){I.items[i][k]=v;isave();itotals()}
 function addI(){I.items.push({d:'',q:'1',p:''});isave();irenderItems()}
 function idel(i){I.items.splice(i,1);if(!I.items.length)I.items.push({d:'',q:'1',p:''});isave();irenderItems()}
 function remember(){if(I.client&&!C.find(c=>c.n===I.client)){C.push({n:I.client,p:I.cphone});csave()}else if(I.client){const c=C.find(c=>c.n===I.client);c.p=I.cphone;csave()}}
-function newInv(){remember();const n=parseInt(I.no);I.no=isNaN(n)?'':String(n+1);I.client='';I.cphone='';I.items=[{d:'',q:'1',p:''}];I.disc='';I.tax='';I.paid='';isave();invRender();audit('مستند جديد',I.type+' '+I.no)}
+function newInv(){remember();const n=parseInt(I.no);I.no=isNaN(n)?'':String(n+1);I.client='';I.cphone='';I.items=[{d:'',q:'1',p:''}];I.disc='';I.tax='';I.paid='';I.ref='';I.paidAmt='';isave();invRender();audit('مستند جديد',I.type+' '+I.no)}
 function printInv(){remember();
  const m=money();const rows=I.items.filter(r=>r.d||r.p).map((r,i)=>`<tr><td>${i+1}</td><td class="n">${esc(r.d)}</td><td>${esc(r.q)}</td><td>${f(r.p)}</td><td>${f((+r.q||0)*(+r.p||0))}</td></tr>`).join('');
  $('printArea').innerHTML=`<div class="slip">${I.paid==='1'?'<div class="stamp">'+t('paid')+'</div>':''}${I.paid==='2'?'<div class="stamp" style="border-color:#b7791f;color:#b7791f">'+t('partial')+'</div>':''}${logoH(I.logo)}<h3>${esc(I.type)} ${I.no?(lang()==='en'?'no. ':'رقم ')+esc(I.no):''}</h3><div class="sub">${esc(I.seller)} ${I.phone?' | '+esc(I.phone):''}</div>
