@@ -1,5 +1,5 @@
-const V='rawatib-v8';
-const CORE=['./','./index.html','./manifest.webmanifest','./preview/css/styles.css','./preview/js/util.js','./preview/js/i18n.js','./preview/js/crypto.js','./preview/js/store.js','./preview/js/employees.js','./preview/js/payroll.js','./preview/js/reports.js','./preview/js/invoices.js','./preview/js/kibtpl.js','./preview/js/banks.js','./preview/js/dashboard.js','./preview/js/app.js'];
+const V='rawatib-v10';
+const CORE=['./','./index.html','./manifest.webmanifest','./preview/css/styles.css','./preview/js/util.js','./preview/js/i18n.js','./preview/js/crypto.js','./preview/js/store.js','./preview/js/employees.js','./preview/js/payroll.js','./preview/js/reports.js','./preview/js/invoices.js','./preview/js/invreg.js','./preview/js/kibtpl.js','./preview/js/banks.js','./preview/js/dashboard.js','./preview/js/app.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
