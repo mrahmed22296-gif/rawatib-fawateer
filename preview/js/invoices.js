@@ -7,10 +7,9 @@ function invGet(){return I}
 function invSet(v){I=Object.assign(I,v)}
 function clientsGet(){return C}
 function clientsSet(v){C=v}
-function isave(){try{localStorage.setItem(IK,JSON.stringify(I))}catch(e){toast(t('errImg'),false)}}
-function csave(){localStorage.setItem('rawatib_clients',JSON.stringify(C))}
-function iload(){try{const d=JSON.parse(localStorage.getItem(IK));if(d)I=Object.assign(I,d)}catch(e){}
- try{C=JSON.parse(localStorage.getItem('rawatib_clients'))||[]}catch(e){}
+function isave(){if(persistOn()){DB.invDraft=I;dbSave()}}
+function csave(){if(persistOn()){DB.clients=C;dbSave()}}
+function iload(){if(DB.invDraft)I=Object.assign(I,DB.invDraft);C=DB.clients||[]
  if(!I.date)I.date=today()}
 function invRender(){$('sec-inv').innerHTML=`
  <div class="card"><h2>${t('invs')}</h2><div class="grid">
