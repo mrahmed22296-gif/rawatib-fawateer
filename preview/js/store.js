@@ -1,7 +1,7 @@
 'use strict';
 /* Data store: localStorage, migration from v1 keys, audit log, backup/restore */
 const DB_KEY='rawatib_db_v1';
-const DB={settings:{co:'',coEn:'',logo:'',dm:30,phone:'',email:'',address:''},employees:[],runs:[],audit:[],counters:{inv:1001}};
+const DB={settings:{co:'',coEn:'',logo:'',dm:30,phone:'',email:'',address:''},employees:[],runs:[],invoices:[],audit:[],counters:{inv:1001}};
 let saveQ=Promise.resolve();
 function dbSave(){saveQ=saveQ.then(async()=>{try{
  if(typeof ENC!=='undefined'&&ENC.key){const b=await encStoreObj(DB);localStorage.setItem(DB_KEY,JSON.stringify(b))}
@@ -36,7 +36,7 @@ function migrateLegacy(){
  dbSave()}
 function dbLoad(){let d=null;try{d=JSON.parse(localStorage.getItem(DB_KEY))}catch(e){}
  if(d&&d.enc)return 'locked';
- if(d){Object.assign(DB.settings,d.settings||{});DB.employees=d.employees||[];DB.runs=d.runs||[];DB.audit=d.audit||[];Object.assign(DB.counters,d.counters||{})}
+ if(d){Object.assign(DB.settings,d.settings||{});DB.employees=d.employees||[];DB.runs=d.runs||[];DB.invoices=d.invoices||[];DB.audit=d.audit||[];Object.assign(DB.counters,d.counters||{})}
  migrateLegacy();return 'ok'}
 /* Backup & restore. Accepts {v,DB,inv,clients}, encrypted {v,enc,...}, and legacy {S,I,C}.
    When encryption is on, the whole backup file is encrypted with the same passphrase. */
@@ -44,7 +44,7 @@ async function backupAll(){const payload={v:1,DB,inv:invGet(),clients:clientsGet
  if(typeof ENC!=='undefined'&&ENC.key){const b=await encStoreObj(payload);b.v=1;dl('rawatib-backup-'+today()+'.json',JSON.stringify(b),'application/json')}
  else dl('rawatib-backup-'+today()+'.json',JSON.stringify(payload,null,1),'application/json');
  audit('نسخة احتياطية','')}
-function applyDb(d){Object.assign(DB.settings,d.settings||{});DB.employees=d.employees||[];DB.runs=d.runs||[];DB.audit=d.audit||[];Object.assign(DB.counters,d.counters||{})}
+function applyDb(d){Object.assign(DB.settings,d.settings||{});DB.employees=d.employees||[];DB.runs=d.runs||[];DB.invoices=d.invoices||[];DB.audit=d.audit||[];Object.assign(DB.counters,d.counters||{})}
 function restoreAll(file){const fr=new FileReader();fr.onload=async()=>{try{let d=JSON.parse(fr.result);
  if(d&&d.enc){const pass=await passModal(t('secBackupPass'),false);if(!pass)return;
   const key=await encKey(pass,unb64(d.salt));let plain;try{plain=await encDecryptBlob(d,key)}catch(e){toast(t('secWrong'),false);return}
